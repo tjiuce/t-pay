@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/category_model.dart';
+import 'surface_styles.dart';
 
 class CategoryChipGrid extends StatelessWidget {
   const CategoryChipGrid({
@@ -32,74 +33,79 @@ class CategoryChipGrid extends StatelessWidget {
           final selected = cat.id == selectedCategoryId;
           final badgeColor = cat.color;
 
-          return GestureDetector(
+          return NeoSurface(
+            selected: selected,
+            borderRadius: 14,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            onTap: () => onSelect(cat),
             onLongPress: () => onDeleteCategory(cat),
-            child: InputChip(
-              selected: selected,
-              showCheckmark: false,
-              avatar: Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: badgeColor.withValues(alpha: selected ? 0.16 : 0.2),
-                  shape: BoxShape.circle,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: selected ? 0.16 : 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    cat.icon,
+                    size: 13,
+                    color: badgeColor,
+                  ),
                 ),
-                child: Icon(
-                  cat.icon,
-                  size: 14,
-                  color: badgeColor,
+                const SizedBox(width: 8),
+                Text(
+                  cat.name,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? theme.colorScheme.onPrimary
+                        : theme.colorScheme.onSurface,
+                  ),
                 ),
-              ),
-              label: Text(
-                cat.name,
-                style: TextStyle(
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected
-                      ? theme.colorScheme.onPrimary
-                      : theme.colorScheme.onSurface,
-                ),
-              ),
-              selectedColor: Colors.white,
-              backgroundColor: theme.colorScheme.surfaceContainerLow,
-              side: BorderSide(
-                color: selected
-                    ? Colors.white
-                    : theme.colorScheme.outlineVariant,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              deleteIcon: isEditMode
-                  ? Icon(
+                if (isEditMode) ...[
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    onTap: () => onDeleteCategory(cat),
+                    child: Icon(
                       Icons.close_rounded,
                       size: 16,
                       color: selected
                           ? theme.colorScheme.onPrimary
                           : theme.colorScheme.error,
-                    )
-                  : null,
-              onDeleted: isEditMode ? () => onDeleteCategory(cat) : null,
-              onPressed: () => onSelect(cat),
+                    ),
+                  ),
+                ],
+              ],
             ),
           );
         }),
-        ActionChip(
-          avatar: Icon(
-            Icons.add_rounded,
-            size: 18,
-            color: theme.colorScheme.onSurface,
+        NeoSurface(
+          borderRadius: 14,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          onTap: onAddPressed,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.add_rounded,
+                size: 18,
+                color: theme.colorScheme.onSurface,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Add',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
           ),
-          label: Text(
-            'Add',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-          backgroundColor: theme.colorScheme.surfaceContainerLow,
-          side: BorderSide(
-            color: theme.colorScheme.outline,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          onPressed: onAddPressed,
         ),
       ],
     );

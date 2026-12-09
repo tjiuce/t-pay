@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/category_model.dart';
 import '../models/time_range.dart';
 import '../models/transaction_model.dart';
+import '../services/upi_service.dart';
 
 class DataStats {
   const DataStats({
@@ -149,25 +150,28 @@ class AppDatabase {
     required String iconKey,
     required int colorValue,
   }) async {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) {
+    final cleaned = UpiService.sanitizeText(name, maxLength: 24);
+    if (cleaned == null) {
       throw ArgumentError('Category name cannot be empty.');
     }
+
+    final safeIconKey =
+        CategoryIcons.icons.containsKey(iconKey) ? iconKey : 'category';
 
     final db = await database;
     final existing = await db.query(
       'categories',
       where: 'LOWER(name) = LOWER(?)',
-      whereArgs: [trimmed],
+      whereArgs: [cleaned],
       limit: 1,
     );
     if (existing.isNotEmpty) {
-      throw StateError('Category "$trimmed" already exists.');
+      throw StateError('Category "$cleaned" already exists.');
     }
 
     final category = CategoryModel(
-      name: trimmed,
-      iconKey: iconKey,
+      name: cleaned,
+      iconKey: safeIconKey,
       colorValue: colorValue,
       isDefault: false,
       createdAt: DateTime.now(),
@@ -193,6 +197,9 @@ class AppDatabase {
   }
 
   Future<TransactionModel> insertTransaction(TransactionModel tx) async {
+    if (!UpiService.isValidAmount(tx.amount)) {
+      throw ArgumentError('Transaction amount must be positive and finite.');
+    }
     final db = await database;
     final id = await db.insert('transactions', tx.toMap());
     return tx.copyWith(id: id);

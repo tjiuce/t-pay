@@ -42,12 +42,36 @@ class UpiLaunchResult {
 class UpiService {
   static const String gpayAndroidPackage =
       'com.google.android.apps.nbu.paisa.user';
+  static const double maxSinglePayment = 1000000;
+
+  static final RegExp _vpaPattern = RegExp(
+    r'^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$',
+  );
+  static final RegExp _controlChars = RegExp(r'[\x00-\x1F\x7F]');
+  static final RegExp _merchantCodePattern = RegExp(r'^[0-9]{4}$');
+
+  /// Strips ASCII control characters and truncates strings to [maxLength].
+  static String? sanitizeText(String? input, {int maxLength = 80}) {
+    if (input == null) return null;
+    final cleaned = input.replaceAll(_controlChars, '').trim();
+    if (cleaned.isEmpty) return null;
+    return cleaned.length <= maxLength
+        ? cleaned
+        : cleaned.substring(0, maxLength);
+  }
+
+  static bool isValidAmount(double? amount) {
+    return amount != null &&
+        amount.isFinite &&
+        amount > 0 &&
+        amount <= maxSinglePayment;
+  }
 
   /// Parses a scanned UPI QR string (e.g. `upi://pay?pa=...&pn=...&am=...`).
-  /// Returns `null` if the string is not a valid UPI payment payload.
+  /// Rejects non-UPI schemes, malformed VPAs, and invalid numeric amounts.
   static UpiQrPayload? parseQrPayload(String raw) {
     final trimmed = raw.trim();
-    if (trimmed.isEmpty) return null;
+    if (trimmed.isEmpty || trimmed.length > 2048) return null;
 
     Uri? uri;
     try {
@@ -72,28 +96,35 @@ class UpiService {
     final vpa = params['pa']?.trim() ?? '';
     if (!isValidVpa(vpa)) return null;
 
-    final rawName = params['pn']?.trim();
     final rawAmount = params['am']?.trim();
-    final rawNote = params['tn']?.trim();
+    final parsedAmount = rawAmount != null ? double.tryParse(rawAmount) : null;
+    final safeAmount =
+        (parsedAmount != null && isValidAmount(parsedAmount))
+            ? parsedAmount
+            : null;
+
     final rawMc = params['mc']?.trim();
+    final safeMc =
+        (rawMc != null && _merchantCodePattern.hasMatch(rawMc)) ? rawMc : null;
 
     return UpiQrPayload(
       vpa: vpa,
-      payeeName: (rawName == null || rawName.isEmpty) ? null : rawName,
-      amount: rawAmount != null ? double.tryParse(rawAmount) : null,
-      note: (rawNote == null || rawNote.isEmpty) ? null : rawNote,
-      merchantCode: (rawMc == null || rawMc.isEmpty) ? null : rawMc,
+      payeeName: sanitizeText(params['pn'], maxLength: 60),
+      amount: safeAmount,
+      note: sanitizeText(params['tn'], maxLength: 50),
+      merchantCode: safeMc,
     );
   }
 
   static bool isValidVpa(String value) {
     final v = value.trim();
     if (v.isEmpty || v.contains(' ')) return false;
-    final parts = v.split('@');
-    return parts.length == 2 && parts[0].isNotEmpty && parts[1].isNotEmpty;
+    return _vpaPattern.hasMatch(v);
   }
 
-  /// Builds a standard NPCI `upi://pay` URI with amount pre-filled.
+  /// Builds a standard NPCI `upi://pay` URI with sanitized parameters and
+  /// amount pre-filled. Intentionally omits stale merchant `sign` parameters
+  /// whenever an amount is supplied by the user.
   static Uri buildPaymentUri({
     required String payeeVpa,
     String? payeeName,
@@ -102,20 +133,29 @@ class UpiService {
     String? merchantCode,
     String scheme = 'upi',
   }) {
+    if (!isValidVpa(payeeVpa)) {
+      throw ArgumentError('Invalid UPI ID format.');
+    }
+    if (!isValidAmount(amount)) {
+      throw ArgumentError('Invalid payment amount.');
+    }
+
     final cleanVpa = payeeVpa.trim();
-    final cleanName = (payeeName != null && payeeName.trim().isNotEmpty)
-        ? payeeName.trim()
-        : cleanVpa.split('@').first;
-    final formattedAmount = amount.toStringAsFixed(2);
+    final cleanName =
+        sanitizeText(payeeName, maxLength: 60) ?? cleanVpa.split('@').first;
+    final cleanNote = sanitizeText(note, maxLength: 50);
+    final cleanMc = (merchantCode != null &&
+            _merchantCodePattern.hasMatch(merchantCode.trim()))
+        ? merchantCode.trim()
+        : null;
 
     final queryParams = <String, String>{
       'pa': cleanVpa,
       'pn': cleanName,
-      'am': formattedAmount,
+      'am': amount.toStringAsFixed(2),
       'cu': 'INR',
-      if (note != null && note.trim().isNotEmpty) 'tn': note.trim(),
-      if (merchantCode != null && merchantCode.trim().isNotEmpty)
-        'mc': merchantCode.trim(),
+      'tn': ?cleanNote,
+      'mc': ?cleanMc,
     };
 
     return Uri(
@@ -225,7 +265,7 @@ class UpiService {
     return const UpiLaunchResult(
       launched: false,
       message:
-          'UPI app launch is supported on Android & iOS. Expense was saved locally.',
+          'Saved locally! UPI apps launch automatically on Android & iOS.',
     );
   }
 }

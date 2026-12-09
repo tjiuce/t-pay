@@ -9,6 +9,7 @@ import '../utils/currency_formatter.dart';
 import '../widgets/add_category_sheet.dart';
 import '../widgets/category_chip_grid.dart';
 import '../widgets/qr_scanner_screen.dart';
+import '../widgets/surface_styles.dart';
 
 class PayScreen extends StatefulWidget {
   const PayScreen({
@@ -118,8 +119,8 @@ class _PayScreenState extends State<PayScreen> {
   Future<void> _handlePay() async {
     final rawAmount = _amountController.text.trim();
     final amount = double.tryParse(rawAmount);
-    if (amount == null || amount <= 0) {
-      _showSnack('Enter a valid amount greater than ₹0.');
+    if (!UpiService.isValidAmount(amount)) {
+      _showSnack('Enter a valid amount between ₹1 and ₹10,00,000.');
       return;
     }
 
@@ -132,7 +133,8 @@ class _PayScreenState extends State<PayScreen> {
     final vpa = _vpaController.text.trim();
     if (vpa.isNotEmpty && !UpiService.isValidVpa(vpa)) {
       _showSnack(
-          'UPI ID should look like name@bank (or leave blank to log only).');
+        'Enter a valid UPI ID (example: shop@okicici) or scan a QR code.',
+      );
       return;
     }
 
@@ -140,7 +142,7 @@ class _PayScreenState extends State<PayScreen> {
 
     try {
       final result = await widget.controller.recordAndPay(
-        amount: amount,
+        amount: amount!,
         category: category,
         payeeVpa: vpa,
         payeeName: _payeeNameController.text,
@@ -195,7 +197,7 @@ class _PayScreenState extends State<PayScreen> {
 
   void _addQuickAmount(int delta) {
     final current = double.tryParse(_amountController.text.trim()) ?? 0;
-    final next = current + delta;
+    final next = (current + delta).clamp(0, UpiService.maxSinglePayment);
     _amountController.text = next == next.truncateToDouble()
         ? next.toStringAsFixed(0)
         : next.toStringAsFixed(2);
@@ -210,53 +212,16 @@ class _PayScreenState extends State<PayScreen> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final selectedCategory = controller.selectedCategory;
-        final badgeAccent = selectedCategory?.color ?? Colors.white;
-
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 108),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
+                // Brand logo + UPI App Selector
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: theme.colorScheme.outlineVariant,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: badgeAccent,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            't-pay',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    const TPayBrandMark(size: 34, showSubtitle: true),
                     const Spacer(),
                     SegmentedButton<UpiAppTarget>(
                       showSelectedIcon: false,
@@ -283,16 +248,10 @@ class _PayScreenState extends State<PayScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // Amount input card (strict monochrome dark)
-                Container(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant,
-                    ),
-                  ),
+                // Frosted Glass Amount Input Card
+                GlassSurface(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                  borderRadius: 24,
                   child: Column(
                     children: [
                       Text(
@@ -357,19 +316,27 @@ class _PayScreenState extends State<PayScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Wrap(
-                        spacing: 8,
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
                         children: [50, 100, 200, 500].map((amt) {
-                          return ActionChip(
-                            label: Text('+₹$amt'),
-                            backgroundColor:
-                                theme.colorScheme.surfaceContainerHighest,
-                            side: BorderSide(
-                              color: theme.colorScheme.outlineVariant,
+                          return NeoSurface(
+                            borderRadius: 12,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
                             ),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _addQuickAmount(amt),
+                            onTap: () => _addQuickAmount(amt),
+                            child: Text(
+                              '+₹$amt',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
                           );
                         }).toList(),
                       ),
@@ -378,7 +345,7 @@ class _PayScreenState extends State<PayScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Category selection
+                // Category Section
                 Row(
                   children: [
                     Text(
@@ -419,171 +386,208 @@ class _PayScreenState extends State<PayScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Payee & QR scan section
-                Row(
-                  children: [
-                    Text(
-                      'Pay To (UPI)',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    OutlinedButton.icon(
-                      onPressed: _scanQr,
-                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 17),
-                      label: const Text('Scan QR'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(color: theme.colorScheme.outline),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _vpaController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: 'UPI ID (e.g. shop@okicici)',
-                    hintText: 'Scan QR or type UPI ID',
-                    prefixIcon: const Icon(Icons.alternate_email_rounded),
-                    suffixIcon: _vpaController.text.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _vpaController.clear();
-                                _payeeNameController.clear();
-                                _scannedMerchantCode = null;
-                              });
-                            },
-                            icon: const Icon(Icons.clear_rounded),
-                          )
-                        : null,
-                    isDense: true,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (_payeeNameController.text.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.verified_user_outlined,
-                          size: 14,
-                          color: Color(0xFF34D399),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Payee: ${_payeeNameController.text}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF34D399),
-                              fontWeight: FontWeight.w600,
+                // Frosted Glass Payee & QR Card
+                GlassSurface(
+                  padding: const EdgeInsets.all(16),
+                  borderRadius: 22,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Pay To',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const Spacer(),
+                          NeoSurface(
+                            borderRadius: 12,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            onTap: _scanQr,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.qr_code_scanner_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Scan QR',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _vpaController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: InputDecoration(
+                          labelText: 'UPI ID (e.g. shop@okicici)',
+                          hintText: 'Scan shop QR or type UPI ID',
+                          prefixIcon:
+                              const Icon(Icons.alternate_email_rounded),
+                          suffixIcon: _vpaController.text.isNotEmpty
+                              ? IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _vpaController.clear();
+                                      _payeeNameController.clear();
+                                      _scannedMerchantCode = null;
+                                    });
+                                  },
+                                  icon: const Icon(Icons.clear_rounded),
+                                )
+                              : null,
+                          isDense: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      if (_payeeNameController.text.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color:
+                                const Color(0xFF10B981).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 14,
+                                color: Color(0xFF34D399),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Payee: ${_payeeNameController.text}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: const Color(0xFF34D399),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ],
-                if (controller.recentPayees.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: controller.recentPayees.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final payee = controller.recentPayees[index];
-                        final isCurrent =
-                            _vpaController.text.trim().toLowerCase() ==
-                                payee.vpa.toLowerCase();
-                        return FilterChip(
-                          selected: isCurrent,
-                          showCheckmark: false,
-                          selectedColor: Colors.white,
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerLow,
-                          label: Text(
-                            payee.displayLabel,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight:
-                                  isCurrent ? FontWeight.w700 : FontWeight.w500,
-                              color: isCurrent
-                                  ? theme.colorScheme.onPrimary
-                                  : theme.colorScheme.onSurface,
-                            ),
+                      if (controller.recentPayees.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: controller.recentPayees.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final payee = controller.recentPayees[index];
+                              final isCurrent =
+                                  _vpaController.text.trim().toLowerCase() ==
+                                      payee.vpa.toLowerCase();
+                              return NeoSurface(
+                                selected: isCurrent,
+                                borderRadius: 10,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                onTap: () {
+                                  setState(() {
+                                    _vpaController.text = payee.vpa;
+                                    _payeeNameController.text =
+                                        payee.name ?? '';
+                                    _scannedMerchantCode = null;
+                                  });
+                                },
+                                child: Text(
+                                  payee.displayLabel,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: isCurrent
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isCurrent
+                                        ? theme.colorScheme.onPrimary
+                                        : theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) {
-                            setState(() {
-                              _vpaController.text = payee.vpa;
-                              _payeeNameController.text = payee.name ?? '';
-                              _scannedMerchantCode = null;
-                            });
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _noteController,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: 50,
-                  decoration: const InputDecoration(
-                    labelText: 'Note (optional)',
-                    hintText: 'e.g. Lunch, Metro pass',
-                    prefixIcon: Icon(Icons.notes_rounded),
-                    isDense: true,
-                    counterText: '',
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _noteController,
+                        textCapitalization: TextCapitalization.sentences,
+                        maxLength: 50,
+                        decoration: const InputDecoration(
+                          labelText: 'Note (optional)',
+                          hintText: 'e.g. Lunch, Groceries',
+                          prefixIcon: Icon(Icons.notes_rounded),
+                          isDense: true,
+                          counterText: '',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 20),
 
-                // Primary Pay CTA (crisp monochrome white on black)
-                SizedBox(
-                  height: 56,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF09090B),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                // Tactile Neumorphic Primary CTA
+                NeoSurface(
+                  selected: true,
+                  borderRadius: 18,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  onTap: _isSubmitting ? null : _handlePay,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_isSubmitting)
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Color(0xFF050507),
+                          ),
+                        )
+                      else
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Color(0xFF050507),
+                        ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _payButtonLabel(),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF050507),
+                        ),
                       ),
-                    ),
-                    onPressed: _isSubmitting ? null : _handlePay,
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: Color(0xFF09090B),
-                            ),
-                          )
-                        : const Icon(Icons.arrow_forward_rounded),
-                    label: Text(
-                      _payButtonLabel(),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ],

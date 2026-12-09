@@ -8,6 +8,7 @@ import '../utils/currency_formatter.dart';
 import '../widgets/category_donut_chart.dart';
 import '../widgets/slide_to_confirm.dart';
 import '../widgets/spend_trend_chart.dart';
+import '../widgets/surface_styles.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
@@ -64,7 +65,7 @@ class DashboardScreen extends StatelessWidget {
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: theme.colorScheme.outlineVariant,
+                    color: Colors.white.withValues(alpha: 0.1),
                   ),
                 ),
                 child: Text(
@@ -191,19 +192,14 @@ class DashboardScreen extends StatelessWidget {
 
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 108),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
+                // Header with logo & time window label
                 Row(
                   children: [
-                    Text(
-                      'Dashboard',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    const TPayBrandMark(size: 32),
                     const Spacer(),
                     Text(
                       controller.selectedRange.description,
@@ -213,7 +209,7 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
 
                 // Time Slicers: 1D, 1W, 1M, All
                 SegmentedButton<TimeRange>(
@@ -236,16 +232,10 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Total Amount Paid Summary Card (monochrome dark obsidian)
-                Container(
+                // Frosted Glass Total Paid Summary Card
+                GlassSurface(
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant,
-                    ),
-                  ),
+                  borderRadius: 22,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -294,10 +284,10 @@ class DashboardScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
-                // Spend by Category Donut Chart (color in chart + progress accents)
-                _SectionCard(
+                // Spend by Category Donut Chart
+                _GlassSectionCard(
                   title: 'By Category',
                   child: CategoryDonutChart(
                     breakdowns: breakdowns,
@@ -307,21 +297,22 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(height: 16),
 
                 // Spend Trend Bar Chart
-                _SectionCard(
+                _GlassSectionCard(
                   title: 'Spend Trend',
                   child: SpendTrendChart(buckets: buckets),
                 ),
                 const SizedBox(height: 16),
 
                 // Recent Transactions
-                _SectionCard(
+                _GlassSectionCard(
                   title: 'Transactions (${controller.transactions.length})',
                   child: controller.transactions.isEmpty
                       ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                           child: Center(
                             child: Text(
-                              'No payments recorded in this period.',
+                              'No payments yet. Use the Pay tab to log & pay.',
+                              textAlign: TextAlign.center,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -392,18 +383,12 @@ class DashboardScreen extends StatelessWidget {
                           },
                         ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // Danger Zone: Delete All Data (monochrome card with small red accent)
-                Container(
+                // Danger Zone: Delete All Data
+                GlassSurface(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant,
-                    ),
-                  ),
+                  borderRadius: 20,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -462,8 +447,8 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
+class _GlassSectionCard extends StatelessWidget {
+  const _GlassSectionCard({
     required this.title,
     required this.child,
   });
@@ -474,30 +459,21 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+    return GlassSurface(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 22,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 14),
-            child,
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
       ),
     );
   }
@@ -517,15 +493,9 @@ class _SummaryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return NeoSurface(
+      borderRadius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

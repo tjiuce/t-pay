@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A deliberate slide-to-confirm control that snaps back if released early,
-/// preventing accidental destructive actions.
+/// A deliberate slide-to-confirm control with a recessed neumorphic track
+/// that snaps back if released early, preventing accidental deletion.
 class SlideToConfirm extends StatefulWidget {
   const SlideToConfirm({
     super.key,
@@ -75,16 +75,27 @@ class _SlideToConfirmState extends State<SlideToConfirm>
           child: Container(
             height: widget.height,
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest,
+              color: const Color(0xFF0C0C10),
               borderRadius: BorderRadius.circular(widget.height / 2),
               border: Border.all(
-                color: danger.withValues(alpha: 0.45),
+                color: danger.withValues(alpha: 0.4),
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.85),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: Colors.white.withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(-2, -2),
+                ),
+              ],
             ),
             child: Stack(
               alignment: Alignment.centerLeft,
               children: [
-                // Active fill track
                 Positioned(
                   left: 0,
                   top: 0,
@@ -97,8 +108,6 @@ class _SlideToConfirmState extends State<SlideToConfirm>
                     ),
                   ),
                 ),
-
-                // Center prompt text
                 Center(
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: thumbSize + 12),
@@ -118,8 +127,6 @@ class _SlideToConfirmState extends State<SlideToConfirm>
                     ),
                   ),
                 ),
-
-                // Draggable thumb
                 Positioned(
                   left: thumbOffset,
                   child: GestureDetector(
@@ -155,8 +162,8 @@ class _SlideToConfirmState extends State<SlideToConfirm>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: danger.withValues(alpha: 0.35),
-                            blurRadius: 8,
+                            color: danger.withValues(alpha: 0.4),
+                            blurRadius: 10,
                             offset: const Offset(0, 2),
                           ),
                         ],

@@ -23,10 +23,25 @@ void main() {
       expect(parsed.payeeName, isNull);
     });
 
-    test('rejects invalid QR strings', () {
+    test('rejects invalid QR strings and malformed VPAs', () {
       expect(UpiService.parseQrPayload('https://example.com'), isNull);
       expect(UpiService.parseQrPayload('not-a-vpa'), isNull);
       expect(UpiService.parseQrPayload('upi://pay?pn=NoVpa'), isNull);
+      final negativeAmt = UpiService.parseQrPayload('upi://pay?pa=ab@ok&am=-50');
+      expect(negativeAmt, isNotNull);
+      expect(negativeAmt!.amount, isNull);
+      expect(UpiService.isValidVpa('bad vpa@okicici'), isFalse);
+      expect(UpiService.isValidVpa('x@y'), isFalse);
+    });
+
+    test('sanitizes control characters and validates payment amounts', () {
+      expect(UpiService.sanitizeText('  Coffee\n\r\t '), 'Coffee');
+      expect(UpiService.sanitizeText('   '), isNull);
+      expect(UpiService.isValidAmount(100), isTrue);
+      expect(UpiService.isValidAmount(0), isFalse);
+      expect(UpiService.isValidAmount(-10), isFalse);
+      expect(UpiService.isValidAmount(double.nan), isFalse);
+      expect(UpiService.isValidAmount(2000000), isFalse);
     });
 
     test('builds valid upi://pay URI with amount formatted to 2 decimals', () {
