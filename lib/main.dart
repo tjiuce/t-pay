@@ -86,17 +86,17 @@ class TPayApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
         ),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF101014),
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
         ),
         dialogTheme: const DialogThemeData(
-          backgroundColor: Color(0xFF101014),
+          backgroundColor: Color(0xE614141A),
           surfaceTintColor: Colors.transparent,
         ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          indicatorColor: Colors.white.withValues(alpha: 0.14),
+          indicatorColor: Colors.white.withValues(alpha: 0.2),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             final selected = states.contains(WidgetState.selected);
             return IconThemeData(
@@ -131,18 +131,18 @@ class TPayApp extends StatelessWidget {
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xFF0E0E12),
+          fillColor: Colors.white.withValues(alpha: 0.07),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Colors.white, width: 1.4),
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: Colors.white, width: 1.5),
           ),
         ),
         snackBarTheme: const SnackBarThemeData(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Curated icon keys mapped to constant Material [IconData] values so
-/// Flutter release builds can tree-shake icons safely.
+// Map icon keys to constant Material IconData so release tree-shaking works.
 class CategoryIcons {
   CategoryIcons._();
 
@@ -28,21 +27,21 @@ class CategoryIcons {
       icons[key] ?? Icons.category_rounded;
 }
 
-/// Curated palette for category badges and chart slices.
+// Bright Plasma and Viridis colormap stops for badges and charts.
 class CategoryColors {
   CategoryColors._();
 
   static const List<int> palette = [
-    0xFFF97316, // Orange
-    0xFF38BDF8, // Sky
-    0xFFEC4899, // Pink
-    0xFF818CF8, // Indigo
-    0xFF34D399, // Emerald
-    0xFFFACC15, // Yellow
-    0xFFA78BFA, // Violet
-    0xFFF87171, // Red
-    0xFF2DD4BF, // Teal
-    0xFF94A3B8, // Slate
+    0xFFF89540, // Plasma orange
+    0xFF21918C, // Viridis teal
+    0xFFCC4778, // Plasma rose
+    0xFF5EC962, // Viridis green
+    0xFFF0F921, // Plasma yellow
+    0xFF9C179E, // Plasma purple
+    0xFF3B82F6, // Cobalt blue
+    0xFFFDE725, // Viridis gold
+    0xFFED7953, // Plasma coral
+    0xFF35B779, // Viridis emerald
   ];
 }
 

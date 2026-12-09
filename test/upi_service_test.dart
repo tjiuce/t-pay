@@ -3,9 +3,9 @@ import 'package:t_pay/services/upi_service.dart';
 
 void main() {
   group('UpiService', () {
-    test('parses standard UPI QR payload', () {
+    test('parses standard UPI QR payload including merchant metadata', () {
       const qr =
-          'upi://pay?pa=chai@okicici&pn=Chai%20Point&mc=5499&am=120.50&cu=INR&tn=Evening%20Tea';
+          'upi://pay?pa=chai@okicici&pn=Chai%20Point&mc=5499&mode=02&orgid=159002&am=120.50&cu=INR&tn=Evening%20Tea';
       final parsed = UpiService.parseQrPayload(qr);
 
       expect(parsed, isNotNull);
@@ -14,6 +14,8 @@ void main() {
       expect(parsed.amount, 120.50);
       expect(parsed.note, 'Evening Tea');
       expect(parsed.merchantCode, '5499');
+      expect(parsed.mode, '02');
+      expect(parsed.orgId, '159002');
     });
 
     test('parses bare UPI VPA string', () {
@@ -44,21 +46,31 @@ void main() {
       expect(UpiService.isValidAmount(2000000), isFalse);
     });
 
-    test('builds valid upi://pay URI with amount formatted to 2 decimals', () {
-      final uri = UpiService.buildPaymentUri(
+    test('keeps raw @ in pa and uses %20 for spaces', () {
+      final uriString = UpiService.buildPaymentUriString(
         payeeVpa: 'shop@okaxis',
         payeeName: 'Corner Store',
-        amount: 250,
-        note: 'Food',
+        amount: 55,
+        note: 'Evening Tea',
       );
 
-      expect(uri.scheme, 'upi');
-      expect(uri.host, 'pay');
-      expect(uri.queryParameters['pa'], 'shop@okaxis');
-      expect(uri.queryParameters['pn'], 'Corner Store');
-      expect(uri.queryParameters['am'], '250.00');
-      expect(uri.queryParameters['cu'], 'INR');
-      expect(uri.queryParameters['tn'], 'Food');
+      expect(uriString, contains('pa=shop@okaxis'));
+      expect(uriString, isNot(contains('%40')));
+      expect(uriString, contains('pn=Corner%20Store'));
+      expect(uriString, contains('tn=Evening%20Tea'));
+      expect(uriString, contains('am=55'));
+      expect(uriString, contains('cu=INR'));
+    });
+
+    test('omits am when includeAmount is false', () {
+      final uriString = UpiService.buildPaymentUriString(
+        payeeVpa: 'friend@okicici',
+        amount: 55,
+        includeAmount: false,
+      );
+
+      expect(uriString, contains('pa=friend@okicici'));
+      expect(uriString, isNot(contains('am=')));
     });
   });
 }

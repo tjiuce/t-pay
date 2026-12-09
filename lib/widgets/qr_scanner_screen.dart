@@ -2,9 +2,37 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../services/upi_service.dart';
+
+bool get supportsMobileQrTools =>
+    !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
+
+// Decodes a UPI QR code from a gallery image file on Android, iOS, or macOS.
+Future<UpiQrPayload?> decodeQrFromImagePath(String imagePath) async {
+  if (!supportsMobileQrTools) return null;
+  final controller = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+  );
+  try {
+    final capture = await controller.analyzeImage(
+      imagePath,
+      formats: const [BarcodeFormat.qrCode],
+    );
+    if (capture == null) return null;
+    for (final barcode in capture.barcodes) {
+      final raw = barcode.rawValue;
+      if (raw == null) continue;
+      final parsed = UpiService.parseQrPayload(raw);
+      if (parsed != null) return parsed;
+    }
+    return null;
+  } finally {
+    await controller.dispose();
+  }
+}
 
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({super.key});
@@ -28,6 +56,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     if (_supportsCameraScanner) {
       _scannerController = MobileScannerController(
         detectionSpeed: DetectionSpeed.noDuplicates,
+        formats: const [BarcodeFormat.qrCode],
       );
     }
   }
@@ -54,6 +83,26 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     }
   }
 
+  Future<void> _pickFromGallery() async {
+    if (!supportsMobileQrTools) return;
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery);
+    if (file == null || !mounted) return;
+
+    final parsed = await decodeQrFromImagePath(file.path);
+    if (!mounted) return;
+    if (parsed == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No valid UPI QR found in that image.'),
+        ),
+      );
+      return;
+    }
+    _handled = true;
+    Navigator.of(context).pop(parsed);
+  }
+
   void _submitManualPayload(String raw) {
     final parsed = UpiService.parseQrPayload(raw);
     if (parsed == null) {
@@ -71,15 +120,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   Widget build(BuildContext context) {
     if (!_supportsCameraScanner) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Scan UPI QR')),
+        appBar: AppBar(title: const Text('QR Reader')),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Live camera QR scanning is available on Android and iOS.\n'
-                'On desktop, you can paste a UPI QR payload or try a sample QR below:',
+                'Camera and image QR decoding run on Android and iOS. '
+                'On desktop, paste a UPI QR payload or load a sample below:',
               ),
               const SizedBox(height: 16),
               TextField(
@@ -93,12 +142,12 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF09090B),
+                  foregroundColor: const Color(0xFF050507),
                 ),
                 onPressed: () =>
                     _submitManualPayload(_manualQrController.text),
                 child: const Text(
-                  'Parse QR String',
+                  'Use QR String',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -122,6 +171,11 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         foregroundColor: Colors.white,
         title: const Text('Scan UPI QR'),
         actions: [
+          IconButton(
+            tooltip: 'Upload QR from gallery',
+            onPressed: _pickFromGallery,
+            icon: const Icon(Icons.photo_library_outlined),
+          ),
           IconButton(
             tooltip: 'Toggle flash',
             onPressed: () async {
@@ -150,7 +204,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: Colors.white,
+                  color: const Color(0xFF5EC962),
                   width: 2.5,
                 ),
               ),
@@ -159,19 +213,35 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           Positioned(
             left: 24,
             right: 24,
-            bottom: 40,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.78),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF27272A)),
-              ),
-              child: const Text(
-                'Point at any GPay / PhonePe / merchant UPI QR code',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white),
-              ),
+            bottom: 36,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                  ),
+                  onPressed: _pickFromGallery,
+                  icon: const Icon(Icons.upload_rounded),
+                  label: const Text('Upload QR Image'),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF27272A)),
+                  ),
+                  child: const Text(
+                    'Point at any UPI QR code or upload a screenshot',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

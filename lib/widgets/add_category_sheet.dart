@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/category_model.dart';
+import 'surface_styles.dart';
 
 class NewCategoryInput {
   const NewCategoryInput({
@@ -18,7 +19,7 @@ Future<NewCategoryInput?> showAddCategorySheet(BuildContext context) {
   return showModalBottomSheet<NewCategoryInput>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
+    backgroundColor: Colors.transparent,
     builder: (ctx) => const _AddCategorySheet(),
   );
 }
@@ -60,10 +61,15 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
-      child: Form(
-        key: _formKey,
-        child: Column(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 16 + bottomInset),
+      child: GlassSurface(
+        borderRadius: 30,
+        blurSigma: 32,
+        tintOpacity: 0.16,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        child: Form(
+          key: _formKey,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -172,22 +178,30 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              height: 48,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF09090B),
-                ),
-                onPressed: _submit,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text(
-                  'Add Category',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+              child: NeoSurface(
+                borderRadius: 999,
+                gradient: AppGradients.plasma,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                onTap: _submit,
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add_rounded, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text(
+                      'Add Category',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }

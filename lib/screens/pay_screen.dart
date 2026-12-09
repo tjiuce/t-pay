@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/category_model.dart';
 import '../models/transaction_model.dart';
@@ -32,6 +33,9 @@ class _PayScreenState extends State<PayScreen> {
   bool _isEditCategories = false;
   bool _isSubmitting = false;
   String? _scannedMerchantCode;
+  String? _scannedMode;
+  String? _scannedOrgId;
+  String? _scannedPurpose;
 
   @override
   void dispose() {
@@ -42,26 +46,52 @@ class _PayScreenState extends State<PayScreen> {
     super.dispose();
   }
 
+  void _applyQrPayload(UpiQrPayload payload) {
+    setState(() {
+      _vpaController.text = payload.vpa;
+      _payeeNameController.text = payload.payeeName ?? '';
+      if (payload.amount != null && payload.amount! > 0) {
+        _amountController.text =
+            payload.amount! == payload.amount!.truncateToDouble()
+                ? payload.amount!.toStringAsFixed(0)
+                : payload.amount!.toStringAsFixed(2);
+      }
+      if (payload.note != null && _noteController.text.trim().isEmpty) {
+        _noteController.text = payload.note!;
+      }
+      _scannedMerchantCode = payload.merchantCode;
+      _scannedMode = payload.mode;
+      _scannedOrgId = payload.orgId;
+      _scannedPurpose = payload.purpose;
+    });
+  }
+
   Future<void> _scanQr() async {
     final result = await Navigator.of(context).push<UpiQrPayload>(
       MaterialPageRoute(builder: (_) => const QrScannerScreen()),
     );
     if (result == null || !mounted) return;
+    _applyQrPayload(result);
+  }
 
-    setState(() {
-      _vpaController.text = result.vpa;
-      _payeeNameController.text = result.payeeName ?? '';
-      if (result.amount != null && result.amount! > 0) {
-        _amountController.text =
-            result.amount! == result.amount!.truncateToDouble()
-                ? result.amount!.toStringAsFixed(0)
-                : result.amount!.toStringAsFixed(2);
-      }
-      if (result.note != null && _noteController.text.trim().isEmpty) {
-        _noteController.text = result.note!;
-      }
-      _scannedMerchantCode = result.merchantCode;
-    });
+  Future<void> _uploadQr() async {
+    if (!supportsMobileQrTools) {
+      await _scanQr();
+      return;
+    }
+
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked == null || !mounted) return;
+
+    final parsed = await decodeQrFromImagePath(picked.path);
+    if (!mounted) return;
+
+    if (parsed == null) {
+      _showSnack('Could not find a valid UPI QR code in that image.');
+      return;
+    }
+    _applyQrPayload(parsed);
   }
 
   Future<void> _handleAddCategory() async {
@@ -148,6 +178,9 @@ class _PayScreenState extends State<PayScreen> {
         payeeName: _payeeNameController.text,
         note: _noteController.text,
         merchantCode: _scannedMerchantCode,
+        mode: _scannedMode,
+        orgId: _scannedOrgId,
+        purpose: _scannedPurpose,
       );
 
       if (!mounted) return;
@@ -155,6 +188,9 @@ class _PayScreenState extends State<PayScreen> {
       _amountController.clear();
       _noteController.clear();
       _scannedMerchantCode = null;
+      _scannedMode = null;
+      _scannedOrgId = null;
+      _scannedPurpose = null;
 
       if (!result.launchResult.launched &&
           result.launchResult.message != null) {
@@ -204,6 +240,14 @@ class _PayScreenState extends State<PayScreen> {
     setState(() {});
   }
 
+  void _clearPayeeMetadata() {
+    _payeeNameController.clear();
+    _scannedMerchantCode = null;
+    _scannedMode = null;
+    _scannedOrgId = null;
+    _scannedPurpose = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -218,7 +262,7 @@ class _PayScreenState extends State<PayScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Brand logo + UPI App Selector
+                // Brand logo and UPI app selector
                 Row(
                   children: [
                     const TPayBrandMark(size: 34, showSubtitle: true),
@@ -246,12 +290,14 @@ class _PayScreenState extends State<PayScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
-                // Frosted Glass Amount Input Card
+                // Amount input glass bubble card
                 GlassSurface(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-                  borderRadius: 24,
+                  borderRadius: 30,
+                  blurSigma: 30,
+                  tintOpacity: 0.15,
                   child: Column(
                     children: [
                       Text(
@@ -262,7 +308,7 @@ class _PayScreenState extends State<PayScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -316,24 +362,24 @@ class _PayScreenState extends State<PayScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 10,
                         runSpacing: 8,
                         alignment: WrapAlignment.center,
                         children: [50, 100, 200, 500].map((amt) {
                           return NeoSurface(
-                            borderRadius: 12,
+                            borderRadius: 999,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
+                              horizontal: 14,
+                              vertical: 8,
                             ),
                             onTap: () => _addQuickAmount(amt),
                             child: Text(
                               '+₹$amt',
                               style: const TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),
@@ -343,9 +389,9 @@ class _PayScreenState extends State<PayScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Category Section
+                // Horizontally scrollable category bar
                 Row(
                   children: [
                     Text(
@@ -373,7 +419,7 @@ class _PayScreenState extends State<PayScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 CategoryChipGrid(
                   categories: controller.categories,
                   selectedCategoryId: controller.selectedCategoryId,
@@ -384,60 +430,93 @@ class _PayScreenState extends State<PayScreen> {
                   onAddPressed: _handleAddCategory,
                   onDeleteCategory: _handleDeleteCategory,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Frosted Glass Payee & QR Card
+                // Large side-by-side Scan QR and Upload QR glass bubbles
+                Row(
+                  children: [
+                    Expanded(
+                      child: NeoSurface(
+                        borderRadius: 26,
+                        blurSigma: 24,
+                        gradient: AppGradients.viridis,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 18,
+                          horizontal: 12,
+                        ),
+                        onTap: _scanQr,
+                        child: const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.qr_code_scanner_rounded,
+                              size: 28,
+                              color: Colors.black,
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Scan QR',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: NeoSurface(
+                        borderRadius: 26,
+                        blurSigma: 24,
+                        gradient: AppGradients.plasma,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 18,
+                          horizontal: 12,
+                        ),
+                        onTap: _uploadQr,
+                        child: const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.upload_file_rounded,
+                              size: 28,
+                              color: Colors.white,
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Upload QR',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Payee & optional note glass bubble card
                 GlassSurface(
-                  padding: const EdgeInsets.all(16),
-                  borderRadius: 22,
+                  padding: const EdgeInsets.all(18),
+                  borderRadius: 28,
+                  blurSigma: 28,
+                  tintOpacity: 0.14,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Pay To',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const Spacer(),
-                          NeoSurface(
-                            borderRadius: 12,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            onTap: _scanQr,
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.qr_code_scanner_rounded,
-                                  size: 16,
-                                  color: Colors.white,
-                                ),
-                                SizedBox(width: 6),
-                                Text(
-                                  'Scan QR',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
                       TextField(
                         controller: _vpaController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           labelText: 'UPI ID (e.g. shop@okicici)',
-                          hintText: 'Scan shop QR or type UPI ID',
+                          hintText: 'Scan, upload QR, or enter UPI ID',
                           prefixIcon:
                               const Icon(Icons.alternate_email_rounded),
                           suffixIcon: _vpaController.text.isNotEmpty
@@ -445,8 +524,7 @@ class _PayScreenState extends State<PayScreen> {
                                   onPressed: () {
                                     setState(() {
                                       _vpaController.clear();
-                                      _payeeNameController.clear();
-                                      _scannedMerchantCode = null;
+                                      _clearPayeeMetadata();
                                     });
                                   },
                                   icon: const Icon(Icons.clear_rounded),
@@ -454,7 +532,10 @@ class _PayScreenState extends State<PayScreen> {
                               : null,
                           isDense: true,
                         ),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: (_) {
+                          _clearPayeeMetadata();
+                          setState(() {});
+                        },
                       ),
                       if (_payeeNameController.text.isNotEmpty) ...[
                         const SizedBox(height: 8),
@@ -465,7 +546,7 @@ class _PayScreenState extends State<PayScreen> {
                           ),
                           decoration: BoxDecoration(
                             color:
-                                const Color(0xFF10B981).withValues(alpha: 0.14),
+                                const Color(0xFF5EC962).withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
@@ -474,14 +555,14 @@ class _PayScreenState extends State<PayScreen> {
                               const Icon(
                                 Icons.verified_user_outlined,
                                 size: 14,
-                                color: Color(0xFF34D399),
+                                color: Color(0xFF5EC962),
                               ),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'Payee: ${_payeeNameController.text}',
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: const Color(0xFF34D399),
+                                    color: const Color(0xFF5EC962),
                                     fontWeight: FontWeight.w600,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -507,10 +588,10 @@ class _PayScreenState extends State<PayScreen> {
                                       payee.vpa.toLowerCase();
                               return NeoSurface(
                                 selected: isCurrent,
-                                borderRadius: 10,
+                                borderRadius: 999,
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
+                                  horizontal: 14,
+                                  vertical: 7,
                                 ),
                                 onTap: () {
                                   setState(() {
@@ -518,6 +599,9 @@ class _PayScreenState extends State<PayScreen> {
                                     _payeeNameController.text =
                                         payee.name ?? '';
                                     _scannedMerchantCode = null;
+                                    _scannedMode = null;
+                                    _scannedOrgId = null;
+                                    _scannedPurpose = null;
                                   });
                                 },
                                 child: Text(
@@ -537,7 +621,7 @@ class _PayScreenState extends State<PayScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       TextField(
                         controller: _noteController,
                         textCapitalization: TextCapitalization.sentences,
@@ -550,16 +634,38 @@ class _PayScreenState extends State<PayScreen> {
                           counterText: '',
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              controller.includeAmountInUpi
+                                  ? 'Pre-fill amount in UPI app (turn off if GPay blocks personal IDs)'
+                                  : 'Amount saved in t-pay only; enter amount inside UPI app',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: controller.includeAmountInUpi,
+                            activeTrackColor: const Color(0xFF5EC962),
+                            onChanged: controller.setIncludeAmountInUpi,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // Tactile Neumorphic Primary CTA
+                // Primary Plasma glass bubble Pay CTA
                 NeoSurface(
-                  selected: true,
-                  borderRadius: 18,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  borderRadius: 999,
+                  blurSigma: 26,
+                  gradient: AppGradients.plasma,
+                  padding: const EdgeInsets.symmetric(vertical: 17),
                   onTap: _isSubmitting ? null : _handlePay,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -570,13 +676,13 @@ class _PayScreenState extends State<PayScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: Color(0xFF050507),
+                            color: Colors.white,
                           ),
                         )
                       else
                         const Icon(
                           Icons.arrow_forward_rounded,
-                          color: Color(0xFF050507),
+                          color: Colors.white,
                         ),
                       const SizedBox(width: 8),
                       Text(
@@ -584,7 +690,7 @@ class _PayScreenState extends State<PayScreen> {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF050507),
+                          color: Colors.white,
                         ),
                       ),
                     ],

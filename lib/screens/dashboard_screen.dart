@@ -25,82 +25,88 @@ class DashboardScreen extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
         final theme = Theme.of(ctx);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.error.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Delete All Local Data?',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+          child: GlassSurface(
+            borderRadius: 30,
+            blurSigma: 32,
+            tintOpacity: 0.16,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.error.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.warning_amber_rounded,
+                        color: theme.colorScheme.error,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
-                  ),
-                ),
-                child: Text(
-                  'This will permanently erase ${stats.transactionCount} '
-                  'transaction${stats.transactionCount == 1 ? '' : 's'} and '
-                  'reset your ${stats.categoryCount} categories back to defaults '
-                  '(Food, Needs, Gift, Misc).\n\n'
-                  'This cannot be undone.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SlideToConfirm(
-                label: 'Slide right to delete all data',
-                confirmedLabel: 'All data erased',
-                onConfirmed: () async {
-                  await controller.wipeAllData();
-                  if (ctx.mounted) {
-                    Navigator.of(ctx).pop();
-                  }
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('All local t-pay data has been deleted.'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Delete All Local Data?',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    );
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel'),
-              ),
-            ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.16),
+                    ),
+                  ),
+                  child: Text(
+                    'This will permanently erase ${stats.transactionCount} '
+                    'transaction${stats.transactionCount == 1 ? '' : 's'} and '
+                    'reset your ${stats.categoryCount} categories back to defaults '
+                    '(Food, Needs, Gift, Misc).\n\n'
+                    'This cannot be undone.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SlideToConfirm(
+                  label: 'Slide right to delete all data',
+                  confirmedLabel: 'All data erased',
+                  onConfirmed: () async {
+                    await controller.wipeAllData();
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop();
+                    }
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('All local t-pay data has been deleted.'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -115,65 +121,73 @@ class DashboardScreen extends StatelessWidget {
 
     await showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(
-                '${tx.displayPayee} • ${CurrencyFormatter.format(tx.amount)}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                '${tx.categoryName} • ${DateFormat('dd MMM, hh:mm a').format(tx.createdAt)}',
-              ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: GlassSurface(
+            borderRadius: 28,
+            blurSigma: 30,
+            tintOpacity: 0.16,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text(
+                    '${tx.displayPayee} • ${CurrencyFormatter.format(tx.amount)}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${tx.categoryName} • ${DateFormat('dd MMM, hh:mm a').format(tx.createdAt)}',
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: Color(0xFF34D399),
+                  ),
+                  title: const Text('Mark as Paid'),
+                  onTap: () async {
+                    Navigator.of(ctx).pop();
+                    await controller.markTransactionStatus(
+                      tx.id!,
+                      PaymentStatus.completed,
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.cancel_outlined,
+                    color: Color(0xFFFBBF24),
+                  ),
+                  title: const Text('Mark as Failed (exclude from total)'),
+                  onTap: () async {
+                    Navigator.of(ctx).pop();
+                    await controller.markTransactionStatus(
+                      tx.id!,
+                      PaymentStatus.failed,
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: Theme.of(ctx).colorScheme.error,
+                  ),
+                  title: Text(
+                    'Delete this entry',
+                    style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                  ),
+                  onTap: () async {
+                    Navigator.of(ctx).pop();
+                    await controller.deleteTransaction(tx.id!);
+                  },
+                ),
+              ],
             ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(
-                Icons.check_circle_outline_rounded,
-                color: Color(0xFF34D399),
-              ),
-              title: const Text('Mark as Paid'),
-              onTap: () async {
-                Navigator.of(ctx).pop();
-                await controller.markTransactionStatus(
-                  tx.id!,
-                  PaymentStatus.completed,
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.cancel_outlined,
-                color: Color(0xFFFBBF24),
-              ),
-              title: const Text('Mark as Failed (exclude from total)'),
-              onTap: () async {
-                Navigator.of(ctx).pop();
-                await controller.markTransactionStatus(
-                  tx.id!,
-                  PaymentStatus.failed,
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.delete_outline_rounded,
-                color: Theme.of(ctx).colorScheme.error,
-              ),
-              title: Text(
-                'Delete this entry',
-                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-              ),
-              onTap: () async {
-                Navigator.of(ctx).pop();
-                await controller.deleteTransaction(tx.id!);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
       ),
     );
@@ -232,20 +246,35 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Frosted Glass Total Paid Summary Card
+                // Total Paid summary glass bubble card
                 GlassSurface(
-                  padding: const EdgeInsets.all(20),
-                  borderRadius: 22,
+                  padding: const EdgeInsets.all(22),
+                  borderRadius: 30,
+                  blurSigma: 30,
+                  tintOpacity: 0.15,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'TOTAL PAID (${controller.selectedRange.shortLabel.toUpperCase()})',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 18,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              gradient: AppGradients.viridis,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'TOTAL PAID (${controller.selectedRange.shortLabel.toUpperCase()})',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -387,8 +416,10 @@ class DashboardScreen extends StatelessWidget {
 
                 // Danger Zone: Delete All Data
                 GlassSurface(
-                  padding: const EdgeInsets.all(16),
-                  borderRadius: 20,
+                  padding: const EdgeInsets.all(20),
+                  borderRadius: 28,
+                  blurSigma: 28,
+                  tintOpacity: 0.14,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -460,8 +491,10 @@ class _GlassSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return GlassSurface(
-      padding: const EdgeInsets.all(18),
-      borderRadius: 22,
+      padding: const EdgeInsets.all(20),
+      borderRadius: 28,
+      blurSigma: 28,
+      tintOpacity: 0.14,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

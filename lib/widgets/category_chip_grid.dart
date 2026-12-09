@@ -24,34 +24,67 @@ class CategoryChipGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final totalItems = categories.length + 1;
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        ...categories.map((cat) {
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        itemCount: totalItems,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          if (index == categories.length) {
+            return NeoSurface(
+              borderRadius: 999,
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+              borderColor: const Color(0xFF5EC962).withValues(alpha: 0.5),
+              onTap: onAddPressed,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: Color(0xFF5EC962),
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Add',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5EC962),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final cat = categories[index];
           final selected = cat.id == selectedCategoryId;
           final badgeColor = cat.color;
 
           return NeoSurface(
             selected: selected,
-            borderRadius: 14,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            borderRadius: 999,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             onTap: () => onSelect(cat),
             onLongPress: () => onDeleteCategory(cat),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 22,
-                  height: 22,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: selected ? 0.16 : 0.2),
+                    color: badgeColor.withValues(alpha: selected ? 0.2 : 0.25),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     cat.icon,
-                    size: 13,
+                    size: 13.5,
                     color: badgeColor,
                   ),
                 ),
@@ -82,32 +115,8 @@ class CategoryChipGrid extends StatelessWidget {
               ],
             ),
           );
-        }),
-        NeoSurface(
-          borderRadius: 14,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          onTap: onAddPressed,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.add_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurface,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Add',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        },
+      ),
     );
   }
 }

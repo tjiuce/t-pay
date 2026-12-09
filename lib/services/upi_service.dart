@@ -20,6 +20,9 @@ class UpiQrPayload {
     this.amount,
     this.note,
     this.merchantCode,
+    this.mode,
+    this.orgId,
+    this.purpose,
   });
 
   final String vpa;
@@ -27,6 +30,9 @@ class UpiQrPayload {
   final double? amount;
   final String? note;
   final String? merchantCode;
+  final String? mode;
+  final String? orgId;
+  final String? purpose;
 }
 
 class UpiLaunchResult {
@@ -50,7 +56,6 @@ class UpiService {
   static final RegExp _controlChars = RegExp(r'[\x00-\x1F\x7F]');
   static final RegExp _merchantCodePattern = RegExp(r'^[0-9]{4}$');
 
-  /// Strips ASCII control characters and truncates strings to [maxLength].
   static String? sanitizeText(String? input, {int maxLength = 80}) {
     if (input == null) return null;
     final cleaned = input.replaceAll(_controlChars, '').trim();
@@ -67,8 +72,7 @@ class UpiService {
         amount <= maxSinglePayment;
   }
 
-  /// Parses a scanned UPI QR string (e.g. `upi://pay?pa=...&pn=...&am=...`).
-  /// Rejects non-UPI schemes, malformed VPAs, and invalid numeric amounts.
+  // Parses scanned or uploaded UPI QR payloads and rejects invalid schemes/VPAs.
   static UpiQrPayload? parseQrPayload(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty || trimmed.length > 2048) return null;
@@ -113,6 +117,9 @@ class UpiService {
       amount: safeAmount,
       note: sanitizeText(params['tn'], maxLength: 50),
       merchantCode: safeMc,
+      mode: sanitizeText(params['mode'], maxLength: 8),
+      orgId: sanitizeText(params['orgid'], maxLength: 16),
+      purpose: sanitizeText(params['purpose'], maxLength: 16),
     );
   }
 
@@ -122,21 +129,24 @@ class UpiService {
     return _vpaPattern.hasMatch(v);
   }
 
-  /// Builds a standard NPCI `upi://pay` URI with sanitized parameters and
-  /// amount pre-filled. Intentionally omits stale merchant `sign` parameters
-  /// whenever an amount is supplied by the user.
-  static Uri buildPaymentUri({
+  // Builds a upi://pay string directly without percent-encoding '@' in `pa`
+  // or turning spaces into '+', which causes some UPI apps to truncate or reject IDs.
+  static String buildPaymentUriString({
     required String payeeVpa,
     String? payeeName,
-    required double amount,
+    double? amount,
     String? note,
     String? merchantCode,
+    String? mode,
+    String? orgId,
+    String? purpose,
     String scheme = 'upi',
+    bool includeAmount = true,
   }) {
     if (!isValidVpa(payeeVpa)) {
       throw ArgumentError('Invalid UPI ID format.');
     }
-    if (!isValidAmount(amount)) {
+    if (includeAmount && !isValidAmount(amount)) {
       throw ArgumentError('Invalid payment amount.');
     }
 
@@ -149,39 +159,81 @@ class UpiService {
         ? merchantCode.trim()
         : null;
 
-    final queryParams = <String, String>{
-      'pa': cleanVpa,
-      'pn': cleanName,
-      'am': amount.toStringAsFixed(2),
-      'cu': 'INR',
-      'tn': ?cleanNote,
-      'mc': ?cleanMc,
-    };
+    final parts = <String>[
+      'pa=$cleanVpa',
+      'pn=${Uri.encodeComponent(cleanName)}',
+      if (includeAmount && amount != null) 'am=${_formatAmountParam(amount)}',
+      'cu=INR',
+      if (cleanNote != null) 'tn=${Uri.encodeComponent(cleanNote)}',
+      if (cleanMc != null) 'mc=$cleanMc',
+      if (mode != null && mode.isNotEmpty) 'mode=${Uri.encodeComponent(mode)}',
+      if (orgId != null && orgId.isNotEmpty)
+        'orgid=${Uri.encodeComponent(orgId)}',
+      if (purpose != null && purpose.isNotEmpty)
+        'purpose=${Uri.encodeComponent(purpose)}',
+    ];
 
-    return Uri(
-      scheme: scheme,
-      host: scheme == 'tez' ? 'upi' : 'pay',
-      path: scheme == 'tez' ? '/pay' : '',
-      queryParameters: queryParams,
+    final prefix = scheme == 'tez' ? 'tez://upi/pay' : '$scheme://pay';
+    return '$prefix?${parts.join('&')}';
+  }
+
+  static Uri buildPaymentUri({
+    required String payeeVpa,
+    String? payeeName,
+    double? amount,
+    String? note,
+    String? merchantCode,
+    String? mode,
+    String? orgId,
+    String? purpose,
+    String scheme = 'upi',
+    bool includeAmount = true,
+  }) {
+    return Uri.parse(
+      buildPaymentUriString(
+        payeeVpa: payeeVpa,
+        payeeName: payeeName,
+        amount: amount,
+        note: note,
+        merchantCode: merchantCode,
+        mode: mode,
+        orgId: orgId,
+        purpose: purpose,
+        scheme: scheme,
+        includeAmount: includeAmount,
+      ),
     );
   }
 
-  /// Launches the selected UPI app with the payment URI pre-filled.
+  static String _formatAmountParam(double amount) {
+    final fixed = amount.toStringAsFixed(2);
+    return fixed.endsWith('.00') ? fixed.substring(0, fixed.length - 3) : fixed;
+  }
+
   Future<UpiLaunchResult> launchPayment({
     required String payeeVpa,
     String? payeeName,
     required double amount,
     String? note,
     String? merchantCode,
+    String? mode,
+    String? orgId,
+    String? purpose,
     UpiAppTarget target = UpiAppTarget.gpay,
+    bool includeAmount = true,
   }) async {
-    final upiUri = buildPaymentUri(
+    final upiString = buildPaymentUriString(
       payeeVpa: payeeVpa,
       payeeName: payeeName,
       amount: amount,
       note: note,
       merchantCode: merchantCode,
+      mode: mode,
+      orgId: orgId,
+      purpose: purpose,
+      includeAmount: includeAmount,
     );
+    final upiUri = Uri.parse(upiString);
 
     if (kIsWeb) {
       final launched = await launchUrl(
@@ -201,13 +253,13 @@ class UpiService {
         try {
           final intent = AndroidIntent(
             action: 'action_view',
-            data: upiUri.toString(),
+            data: upiString,
             package: gpayAndroidPackage,
           );
           await intent.launch();
           return const UpiLaunchResult(launched: true);
         } catch (_) {
-          // Fall back to system UPI chooser.
+          // Fall back to the system UPI chooser if GPay is unavailable.
         }
       }
 
@@ -224,7 +276,7 @@ class UpiService {
       return const UpiLaunchResult(
         launched: false,
         message:
-            'No UPI app found on this device. Expense was still saved in t-pay.',
+            'No UPI app found on this phone. Expense was saved locally.',
       );
     }
 
@@ -236,7 +288,11 @@ class UpiService {
           amount: amount,
           note: note,
           merchantCode: merchantCode,
+          mode: mode,
+          orgId: orgId,
+          purpose: purpose,
           scheme: 'tez',
+          includeAmount: includeAmount,
         );
         if (await canLaunchUrl(tezUri)) {
           final launched = await launchUrl(
@@ -258,14 +314,14 @@ class UpiService {
       return const UpiLaunchResult(
         launched: false,
         message:
-            'No UPI app available on this device. Expense was still saved in t-pay.',
+            'No UPI app found on this phone. Expense was saved locally.',
       );
     }
 
     return const UpiLaunchResult(
       launched: false,
       message:
-          'Saved locally! UPI apps launch automatically on Android & iOS.',
+          'Saved locally. UPI apps launch automatically on Android and iOS.',
     );
   }
 }

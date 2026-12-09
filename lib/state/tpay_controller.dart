@@ -50,6 +50,7 @@ class TPayController extends ChangeNotifier {
   List<TransactionModel> _transactions = const [];
   List<PayeeSummary> _recentPayees = const [];
   UpiAppTarget _preferredApp = UpiAppTarget.gpay;
+  bool _includeAmountInUpi = true;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -59,6 +60,7 @@ class TPayController extends ChangeNotifier {
   List<TransactionModel> get transactions => _transactions;
   List<PayeeSummary> get recentPayees => _recentPayees;
   UpiAppTarget get preferredApp => _preferredApp;
+  bool get includeAmountInUpi => _includeAmountInUpi;
 
   CategoryModel? get selectedCategory {
     if (_categories.isEmpty) return null;
@@ -69,7 +71,6 @@ class TPayController extends ChangeNotifier {
     );
   }
 
-  /// Transactions excluding explicitly failed payments for spend totals.
   List<TransactionModel> get activeSpendTransactions => _transactions
       .where((t) => t.status != PaymentStatus.failed)
       .toList();
@@ -258,6 +259,11 @@ class TPayController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setIncludeAmountInUpi(bool value) {
+    _includeAmountInUpi = value;
+    notifyListeners();
+  }
+
   Future<void> setTimeRange(TimeRange range) async {
     _selectedRange = range;
     _transactions = await _db.getTransactions(range: range);
@@ -297,6 +303,9 @@ class TPayController extends ChangeNotifier {
     String? payeeName,
     String? note,
     String? merchantCode,
+    String? mode,
+    String? orgId,
+    String? purpose,
   }) async {
     final cleanVpa = payeeVpa.trim();
     final cleanName = payeeName?.trim();
@@ -323,7 +332,7 @@ class TPayController extends ChangeNotifier {
         ? const UpiLaunchResult(
             launched: false,
             message:
-                'No UPI ID provided — saved expense in t-pay. Scan a QR or enter a UPI ID to pre-fill GPay.',
+                'Saved locally. Add a UPI ID or scan a QR code next time to open your UPI app.',
           )
         : await _upiService.launchPayment(
             payeeVpa: cleanVpa,
@@ -333,7 +342,11 @@ class TPayController extends ChangeNotifier {
                 ? category.name
                 : cleanNote,
             merchantCode: merchantCode,
+            mode: mode,
+            orgId: orgId,
+            purpose: purpose,
             target: _preferredApp,
+            includeAmount: _includeAmountInUpi,
           );
 
     return (transaction: savedTx, launchResult: launchResult);

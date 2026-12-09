@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../state/tpay_controller.dart';
 import '../utils/currency_formatter.dart';
+import 'surface_styles.dart';
 
 class SpendTrendChart extends StatelessWidget {
   const SpendTrendChart({
@@ -124,7 +125,7 @@ class SpendTrendChart extends StatelessWidget {
                 BarChartRodData(
                   toY: bucket.amount,
                   width: buckets.length > 6 ? 16 : 22,
-                  color: const Color(0xFF38BDF8),
+                  gradient: AppGradients.viridisBar,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(6),
                   ),

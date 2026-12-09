@@ -11,6 +11,7 @@ class _FakeUpiService extends UpiService {
   UpiAppTarget? lastTarget;
   double? lastAmount;
   String? lastVpa;
+  bool? lastIncludeAmount;
 
   @override
   Future<UpiLaunchResult> launchPayment({
@@ -19,11 +20,16 @@ class _FakeUpiService extends UpiService {
     required double amount,
     String? note,
     String? merchantCode,
+    String? mode,
+    String? orgId,
+    String? purpose,
     UpiAppTarget target = UpiAppTarget.gpay,
+    bool includeAmount = true,
   }) async {
     lastTarget = target;
     lastAmount = amount;
     lastVpa = payeeVpa;
+    lastIncludeAmount = includeAmount;
     return const UpiLaunchResult(launched: true);
   }
 }
@@ -51,6 +57,8 @@ void main() {
     await tester.pumpWidget(TPayApp(controller: harness.controller));
     await tester.pumpAndSettle();
 
+    expect(find.text('Scan QR'), findsOneWidget);
+    expect(find.text('Upload QR'), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
     expect(find.text('Needs'), findsOneWidget);
     expect(find.text('Gift'), findsOneWidget);
@@ -64,6 +72,8 @@ void main() {
     );
     await tester.pump();
 
+    await tester.ensureVisible(find.text('Needs'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Needs'));
     await tester.pump();
 
@@ -75,6 +85,7 @@ void main() {
     expect(harness.upi.lastAmount, 250);
     expect(harness.upi.lastVpa, 'cafe@okicici');
     expect(harness.upi.lastTarget, UpiAppTarget.gpay);
+    expect(harness.upi.lastIncludeAmount, isTrue);
 
     await tester.tap(find.text('Dashboard'));
     await tester.pumpAndSettle();
@@ -84,6 +95,7 @@ void main() {
     expect(find.text('1M'), findsOneWidget);
     expect(find.text('All'), findsOneWidget);
     expect(find.text('₹250'), findsAtLeastNWidgets(1));
+    expect(find.text('Needs'), findsAtLeastNWidgets(2));
   });
 
   testWidgets('SlideToConfirm requires full slide and ignores short drags',
