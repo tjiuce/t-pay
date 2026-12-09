@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../state/tpay_controller.dart';
 import '../utils/currency_formatter.dart';
-import 'surface_styles.dart';
 
 class SpendTrendChart extends StatelessWidget {
   const SpendTrendChart({
@@ -47,14 +46,14 @@ class SpendTrendChart extends StatelessWidget {
             drawVerticalLine: false,
             horizontalInterval: chartMaxY / 4,
             getDrawingHorizontalLine: (value) => FlLine(
-              color: theme.colorScheme.outlineVariant,
+              color: Colors.white.withValues(alpha: 0.08),
               strokeWidth: 1,
             ),
           ),
           borderData: FlBorderData(show: false),
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
-              getTooltipColor: (_) => const Color(0xFF1E1E24),
+              getTooltipColor: (_) => const Color(0xFF1C1C20),
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 final bucket = buckets[group.x];
                 return BarTooltipItem(
@@ -125,7 +124,7 @@ class SpendTrendChart extends StatelessWidget {
                 BarChartRodData(
                   toY: bucket.amount,
                   width: buckets.length > 6 ? 16 : 22,
-                  gradient: AppGradients.viridisBar,
+                  color: const Color(0xFF35B779),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(6),
                   ),

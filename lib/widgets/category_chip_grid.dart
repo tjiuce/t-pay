@@ -38,7 +38,6 @@ class CategoryChipGrid extends StatelessWidget {
             return NeoSurface(
               borderRadius: 999,
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-              borderColor: const Color(0xFF5EC962).withValues(alpha: 0.5),
               onTap: onAddPressed,
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -54,7 +53,7 @@ class CategoryChipGrid extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF5EC962),
+                      color: Colors.white,
                     ),
                   ),
                 ],
@@ -79,7 +78,7 @@ class CategoryChipGrid extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: selected ? 0.2 : 0.25),
+                    color: badgeColor.withValues(alpha: selected ? 0.28 : 0.18),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -94,9 +93,7 @@ class CategoryChipGrid extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected
-                        ? theme.colorScheme.onPrimary
-                        : theme.colorScheme.onSurface,
+                    color: Colors.white,
                   ),
                 ),
                 if (isEditMode) ...[
@@ -106,9 +103,7 @@ class CategoryChipGrid extends StatelessWidget {
                     child: Icon(
                       Icons.close_rounded,
                       size: 16,
-                      color: selected
-                          ? theme.colorScheme.onPrimary
-                          : theme.colorScheme.error,
+                      color: theme.colorScheme.error,
                     ),
                   ),
                 ],

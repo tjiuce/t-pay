@@ -295,9 +295,9 @@ class _PayScreenState extends State<PayScreen> {
                 // Amount input glass bubble card
                 GlassSurface(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-                  borderRadius: 30,
-                  blurSigma: 30,
-                  tintOpacity: 0.15,
+                  borderRadius: 28,
+                  blurSigma: 24,
+                  tintOpacity: 0.08,
                   child: Column(
                     children: [
                       Text(
@@ -432,14 +432,14 @@ class _PayScreenState extends State<PayScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Large side-by-side Scan QR and Upload QR glass bubbles
+                // Large side-by-side Scan QR and Upload QR black-transparent bubbles
                 Row(
                   children: [
                     Expanded(
                       child: NeoSurface(
-                        borderRadius: 26,
-                        blurSigma: 24,
-                        gradient: AppGradients.viridis,
+                        borderRadius: 24,
+                        blurSigma: 20,
+                        tintOpacity: 0.08,
                         padding: const EdgeInsets.symmetric(
                           vertical: 18,
                           horizontal: 12,
@@ -451,15 +451,15 @@ class _PayScreenState extends State<PayScreen> {
                             Icon(
                               Icons.qr_code_scanner_rounded,
                               size: 28,
-                              color: Colors.black,
+                              color: Color(0xFF5EC962),
                             ),
                             SizedBox(height: 6),
                             Text(
                               'Scan QR',
                               style: TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.black,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
                               ),
                             ),
                           ],
@@ -469,9 +469,9 @@ class _PayScreenState extends State<PayScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: NeoSurface(
-                        borderRadius: 26,
-                        blurSigma: 24,
-                        gradient: AppGradients.plasma,
+                        borderRadius: 24,
+                        blurSigma: 20,
+                        tintOpacity: 0.08,
                         padding: const EdgeInsets.symmetric(
                           vertical: 18,
                           horizontal: 12,
@@ -483,14 +483,14 @@ class _PayScreenState extends State<PayScreen> {
                             Icon(
                               Icons.upload_file_rounded,
                               size: 28,
-                              color: Colors.white,
+                              color: Color(0xFFF89540),
                             ),
                             SizedBox(height: 6),
                             Text(
                               'Upload QR',
                               style: TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),
@@ -505,9 +505,9 @@ class _PayScreenState extends State<PayScreen> {
                 // Payee & optional note glass bubble card
                 GlassSurface(
                   padding: const EdgeInsets.all(18),
-                  borderRadius: 28,
-                  blurSigma: 28,
-                  tintOpacity: 0.14,
+                  borderRadius: 26,
+                  blurSigma: 24,
+                  tintOpacity: 0.08,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -611,9 +611,7 @@ class _PayScreenState extends State<PayScreen> {
                                     fontWeight: isCurrent
                                         ? FontWeight.w700
                                         : FontWeight.w500,
-                                    color: isCurrent
-                                        ? theme.colorScheme.onPrimary
-                                        : theme.colorScheme.onSurface,
+                                    color: Colors.white,
                                   ),
                                 ),
                               );
@@ -660,11 +658,12 @@ class _PayScreenState extends State<PayScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // Primary Plasma glass bubble Pay CTA
+                // Primary glass Pay CTA with Viridis icon and crisp white text
                 NeoSurface(
                   borderRadius: 999,
-                  blurSigma: 26,
-                  gradient: AppGradients.plasma,
+                  blurSigma: 24,
+                  tintOpacity: 0.14,
+                  selected: true,
                   padding: const EdgeInsets.symmetric(vertical: 17),
                   onTap: _isSubmitting ? null : _handlePay,
                   child: Row(
@@ -682,7 +681,7 @@ class _PayScreenState extends State<PayScreen> {
                       else
                         const Icon(
                           Icons.arrow_forward_rounded,
-                          color: Colors.white,
+                          color: Color(0xFF5EC962),
                         ),
                       const SizedBox(width: 8),
                       Text(

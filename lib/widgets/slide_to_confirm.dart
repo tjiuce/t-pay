@@ -75,19 +75,16 @@ class _SlideToConfirmState extends State<SlideToConfirm>
           child: Container(
             height: widget.height,
             decoration: BoxDecoration(
-              color: const Color(0xFF0C0C10),
+              color: Colors.white.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(widget.height / 2),
-              border: Border.all(
-                color: danger.withValues(alpha: 0.4),
-              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.85),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: Colors.white.withValues(alpha: 0.03),
                   blurRadius: 6,
                   offset: const Offset(-2, -2),
                 ),

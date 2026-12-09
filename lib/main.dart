@@ -30,7 +30,6 @@ Future<void> main() async {
   final database = AppDatabase(customDbPath: desktopDbPath);
   final controller = TPayController(database: database);
 
-  // Render UI immediately so desktop windows appear before async SQLite opens.
   runApp(TPayApp(controller: controller));
   unawaited(controller.initialize());
 }
@@ -45,28 +44,27 @@ class TPayApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bgBlack = Color(0xFF050507);
-    const surfaceDark = Color(0xFF111115);
-    const surfaceHigh = Color(0xFF1A1A20);
-    const borderZinc = Color(0xFF27272A);
-    const textPrimary = Color(0xFFFAFAFA);
-    const textMuted = Color(0xFFA1A1AA);
+    const pitchBlack = Color(0xFF000000);
+    const surfaceDark = Color(0xFF121214);
+    const surfaceHigh = Color(0xFF1C1C20);
+    const textPrimary = Color(0xFFFFFFFF);
+    const textMuted = Color(0xFF9CA3AF);
 
     const colorScheme = ColorScheme.dark(
       primary: Colors.white,
-      onPrimary: Color(0xFF050507),
-      secondary: Color(0xFFE4E4E7),
-      onSecondary: Color(0xFF050507),
-      surface: bgBlack,
+      onPrimary: pitchBlack,
+      secondary: Color(0xFFE5E7EB),
+      onSecondary: pitchBlack,
+      surface: pitchBlack,
       onSurface: textPrimary,
       surfaceContainerLow: surfaceDark,
       surfaceContainerHighest: surfaceHigh,
       onSurfaceVariant: textMuted,
-      outline: Color(0xFF3F3F46),
-      outlineVariant: borderZinc,
+      outline: Color(0xFF27272A),
+      outlineVariant: Color(0xFF1F1F23),
       error: Color(0xFFEF4444),
       onError: Colors.white,
-      errorContainer: Color(0xFF2A1215),
+      errorContainer: Color(0xFF1F1214),
       onErrorContainer: Color(0xFFFCA5A5),
     );
 
@@ -77,11 +75,11 @@ class TPayApp extends StatelessWidget {
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: bgBlack,
+        scaffoldBackgroundColor: pitchBlack,
         colorScheme: colorScheme,
-        dividerColor: Colors.white.withValues(alpha: 0.08),
+        dividerColor: Colors.white.withValues(alpha: 0.07),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
+          backgroundColor: pitchBlack,
           foregroundColor: textPrimary,
           surfaceTintColor: Colors.transparent,
         ),
@@ -90,13 +88,13 @@ class TPayApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
         ),
         dialogTheme: const DialogThemeData(
-          backgroundColor: Color(0xE614141A),
+          backgroundColor: Color(0xF0141416),
           surfaceTintColor: Colors.transparent,
         ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          indicatorColor: Colors.white.withValues(alpha: 0.2),
+          indicatorColor: Colors.white.withValues(alpha: 0.14),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             final selected = states.contains(WidgetState.selected);
             return IconThemeData(
@@ -116,33 +114,34 @@ class TPayApp extends StatelessWidget {
           style: ButtonStyle(
             backgroundColor: WidgetStateProperty.resolveWith((states) {
               return states.contains(WidgetState.selected)
-                  ? Colors.white
-                  : const Color(0xFF121216);
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : Colors.white.withValues(alpha: 0.05);
             }),
             foregroundColor: WidgetStateProperty.resolveWith((states) {
               return states.contains(WidgetState.selected)
-                  ? bgBlack
+                  ? Colors.white
                   : textMuted;
             }),
-            side: WidgetStateProperty.all(
-              BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-            ),
+            side: WidgetStateProperty.all(BorderSide.none),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Colors.white.withValues(alpha: 0.07),
+          fillColor: Colors.white.withValues(alpha: 0.06),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
-            borderSide: const BorderSide(color: Colors.white, width: 1.5),
+            borderSide: BorderSide(
+              color: Colors.white.withValues(alpha: 0.35),
+              width: 1.2,
+            ),
           ),
         ),
         snackBarTheme: const SnackBarThemeData(

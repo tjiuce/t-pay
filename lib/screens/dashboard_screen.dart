@@ -31,9 +31,9 @@ class DashboardScreen extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
           child: GlassSurface(
-            borderRadius: 30,
-            blurSigma: 32,
-            tintOpacity: 0.16,
+            borderRadius: 28,
+            blurSigma: 28,
+            tintOpacity: 0.1,
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -67,11 +67,8 @@ class DashboardScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.16),
-                    ),
                   ),
                   child: Text(
                     'This will permanently erase ${stats.transactionCount} '
@@ -249,20 +246,20 @@ class DashboardScreen extends StatelessWidget {
                 // Total Paid summary glass bubble card
                 GlassSurface(
                   padding: const EdgeInsets.all(22),
-                  borderRadius: 30,
-                  blurSigma: 30,
-                  tintOpacity: 0.15,
+                  borderRadius: 28,
+                  blurSigma: 24,
+                  tintOpacity: 0.08,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Container(
-                            width: 18,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              gradient: AppGradients.viridis,
-                              borderRadius: BorderRadius.circular(2),
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF5EC962),
+                              shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -417,9 +414,9 @@ class DashboardScreen extends StatelessWidget {
                 // Danger Zone: Delete All Data
                 GlassSurface(
                   padding: const EdgeInsets.all(20),
-                  borderRadius: 28,
-                  blurSigma: 28,
-                  tintOpacity: 0.14,
+                  borderRadius: 26,
+                  blurSigma: 24,
+                  tintOpacity: 0.08,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -453,17 +450,29 @@ class DashboardScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: theme.colorScheme.error,
-                            side: BorderSide(
-                              color:
-                                  theme.colorScheme.error.withValues(alpha: 0.5),
-                            ),
+                        child: NeoSurface(
+                          borderRadius: 999,
+                          tintOpacity: 0.08,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          onTap: () => _showDeleteDataDialog(context),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.delete_forever_rounded,
+                                color: theme.colorScheme.error,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Delete All Data',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
-                          onPressed: () => _showDeleteDataDialog(context),
-                          icon: const Icon(Icons.delete_forever_rounded),
-                          label: const Text('Delete All Data'),
                         ),
                       ),
                     ],
@@ -492,9 +501,9 @@ class _GlassSectionCard extends StatelessWidget {
     final theme = Theme.of(context);
     return GlassSurface(
       padding: const EdgeInsets.all(20),
-      borderRadius: 28,
-      blurSigma: 28,
-      tintOpacity: 0.14,
+      borderRadius: 26,
+      blurSigma: 24,
+      tintOpacity: 0.08,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

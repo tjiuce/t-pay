@@ -63,9 +63,9 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, 16 + bottomInset),
       child: GlassSurface(
-        borderRadius: 30,
-        blurSigma: 32,
-        tintOpacity: 0.16,
+        borderRadius: 28,
+        blurSigma: 28,
+        tintOpacity: 0.1,
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
         child: Form(
           key: _formKey,
@@ -180,13 +180,13 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
               width: double.infinity,
               child: NeoSurface(
                 borderRadius: 999,
-                gradient: AppGradients.plasma,
+                selected: true,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 onTap: _submit,
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_rounded, color: Colors.white),
+                    Icon(Icons.add_rounded, color: Color(0xFF5EC962)),
                     SizedBox(width: 8),
                     Text(
                       'Add Category',

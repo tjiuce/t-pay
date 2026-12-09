@@ -36,7 +36,7 @@ flowchart TD
 
 | Layer | Technology | Notes |
 | :--- | :--- | :--- |
-| **UI** | Flutter (Material 3, Dart `^3.12.1`) | Dark `#050507` base with `BackdropFilter` glass cards (`GlassSurface`), soft-shadow controls (`NeoSurface`), and Plasma/Viridis accent colors on buttons, badges, and charts. |
+| **UI** | Flutter (Material 3, Dart `^3.12.1`) | Pitch-black `#000000` background with frosted black-transparent glass containers (`GlassSurface`), soft-shadow controls (`NeoSurface`), white typography, and Plasma/Viridis accents on icons, badges, and charts. |
 | **State** | `ChangeNotifier` (`TPayController`) | Keeps category selection, active time slicer, recent payees, and chart aggregations in sync with SQLite. |
 | **Storage** | `sqflite` / `sqflite_common_ffi` | Embedded SQLite (`t_pay.db`) on Android/iOS (`sqflite`) and Windows/Linux (`sqflite_common_ffi` under `%LOCALAPPDATA%\t-pay\t_pay.db`). |
 | **UPI & QR** | `android_intent_plus`, `url_launcher`, `mobile_scanner`, `image_picker` | Scans live camera QRs, decodes uploaded QR screenshots from gallery, builds raw-`@` `upi://pay` strings, and opens Google Pay or the system UPI chooser. |
@@ -149,11 +149,11 @@ lib/
 │   └── dashboard_screen.dart     # Slicers, KPI card, charts, transaction list, Danger Zone
 ├── utils/currency_formatter.dart # en_IN ₹ formatting
 └── widgets/
-    ├── surface_styles.dart       # AppGradients, GlassSurface, NeoSurface, TPayBrandMark
+    ├── surface_styles.dart       # GlassSurface, NeoSurface, TPayBrandMark
     ├── category_chip_grid.dart   # Horizontal scrollable category strip
     ├── add_category_sheet.dart   # Add category bottom sheet
     ├── category_donut_chart.dart # Donut chart and category breakdown bars
-    ├── spend_trend_chart.dart    # Viridis-gradient spend trend bar chart
+    ├── spend_trend_chart.dart    # Viridis spend trend bar chart
     ├── qr_scanner_screen.dart    # Camera QR scanner, gallery QR decoder, desktop QR input
     └── slide_to_confirm.dart     # 90% threshold drag-to-delete slider
 ```
